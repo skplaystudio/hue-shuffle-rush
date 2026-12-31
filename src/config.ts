@@ -97,6 +97,14 @@ export const COIN_PRICES = {
   skinUnlock: 300,
 };
 
+/** Price of each paid skin. Every skin starts at the default; the admin panel can change each one. */
+export const SKIN_PRICES: Record<string, number> = {
+  classic_candy: COIN_PRICES.skinUnlock,
+  water_juice: COIN_PRICES.skinUnlock,
+  mystery_galaxy: COIN_PRICES.skinUnlock,
+  timerush_gold: COIN_PRICES.skinUnlock,
+};
+
 export const REWARDS = {
   baseWinCoins: 10,
   coinsPerStar: 5,

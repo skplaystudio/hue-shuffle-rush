@@ -1,4 +1,4 @@
-import { REMOTE_CONFIG, REWARDS } from '../config';
+import { COIN_PRICES, REMOTE_CONFIG, REWARDS, SKIN_PRICES } from '../config';
 
 const CACHE_KEY = 'hsr_remote_cfg_v2';
 const DOCS = `https://firestore.googleapis.com/v1/projects/${REMOTE_CONFIG.projectId}/databases/(default)/documents`;
@@ -36,6 +36,10 @@ interface Remote {
     dailyRewardCoins: number;
     undoAdCount: number;
     timeRushBonusSec: number;
+    winAdMultiplier: number;
+    dailyRewardAdMultiplier: number;
+    prices: Record<string, number | undefined>;
+    skinPrices: Record<string, number | undefined>;
   }>;
   ui?: Partial<typeof remoteUi>;
   social?: SocialLink[];
@@ -70,6 +74,13 @@ function applyRemote(r: Remote) {
     if (w.dailyRewardCoins !== undefined) REWARDS.dailyRewardCoins = w.dailyRewardCoins;
     if (w.undoAdCount !== undefined) REWARDS.undoAdCount = w.undoAdCount;
     if (w.timeRushBonusSec !== undefined) REWARDS.timeRushBonusSec = w.timeRushBonusSec;
+    if (w.winAdMultiplier !== undefined && w.winAdMultiplier >= 1) REWARDS.winAdMultiplier = w.winAdMultiplier;
+    if (w.dailyRewardAdMultiplier !== undefined && w.dailyRewardAdMultiplier >= 1) {
+      REWARDS.dailyRewardAdMultiplier = w.dailyRewardAdMultiplier;
+    }
+    const prices = COIN_PRICES as Record<string, number>;
+    for (const [k, v] of Object.entries(w.prices ?? {})) if (v !== undefined && k in prices) prices[k] = v;
+    for (const [k, v] of Object.entries(w.skinPrices ?? {})) if (v !== undefined && k in SKIN_PRICES) SKIN_PRICES[k] = v;
   }
   if (r.ui) Object.assign(remoteUi, r.ui);
   if (r.social) {
@@ -118,6 +129,22 @@ async function fetchAll(): Promise<Remote> {
         dailyRewardCoins: num(rewards, 'daily_reward_coins'),
         undoAdCount: num(rewards, 'undo_ad_count'),
         timeRushBonusSec: num(rewards, 'time_rush_bonus_sec'),
+        winAdMultiplier: num(rewards, 'win_ad_multiplier'),
+        dailyRewardAdMultiplier: num(rewards, 'daily_ad_multiplier'),
+        prices: {
+          extraTube: num(rewards, 'price_extra_tube'),
+          moreUndos: num(rewards, 'price_more_undos'),
+          hint: num(rewards, 'price_hint'),
+          skipLevel: num(rewards, 'price_skip_level'),
+          revealMystery: num(rewards, 'price_reveal_mystery'),
+          timeRushExtraTime: num(rewards, 'price_time_extra'),
+        },
+        skinPrices: {
+          classic_candy: num(rewards, 'skin_price_classic_candy'),
+          water_juice: num(rewards, 'skin_price_water_juice'),
+          mystery_galaxy: num(rewards, 'skin_price_mystery_galaxy'),
+          timerush_gold: num(rewards, 'skin_price_timerush_gold'),
+        },
       };
     }
     const ui: Partial<typeof remoteUi> = {};

@@ -14,7 +14,7 @@ import { LevelMapScreen } from './components/LevelMapScreen';
 import { MockAdOverlay } from './components/MockAdOverlay';
 import { SkinPickerScreen } from './components/SkinPickerScreen';
 import { SplashScreen } from './components/SplashScreen';
-import { COIN_PRICES, MAX_LEVEL, REWARDS } from './config';
+import { COIN_PRICES, MAX_LEVEL, REWARDS, SKIN_PRICES } from './config';
 import {
   getDefaultSaveData,
   getTodayKey,
@@ -224,7 +224,8 @@ export default function App() {
   };
 
   const handleUnlockSkinCoins = (skin: SkinId) => {
-    if (save.coins < COIN_PRICES.skinUnlock) {
+    const skinPrice = SKIN_PRICES[skin] ?? COIN_PRICES.skinUnlock;
+    if (save.coins < skinPrice) {
       soundEngine.play('invalid');
       showToast('Not enough coins');
       return;
@@ -232,7 +233,7 @@ export default function App() {
     soundEngine.play('coin');
     setSave((prev) => ({
       ...prev,
-      coins: prev.coins - COIN_PRICES.skinUnlock,
+      coins: prev.coins - skinPrice,
       unlockedSkins: prev.unlockedSkins.includes(skin)
         ? prev.unlockedSkins
         : [...prev.unlockedSkins, skin],

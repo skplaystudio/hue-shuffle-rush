@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { COIN_PRICES, getModeMeta, SKINS } from '../config';
+import { getModeMeta, SKIN_PRICES, SKINS, COIN_PRICES } from '../config';
 import { renderMiniPreview } from '../canvas/renderer';
 import type { GameModeId, SaveData, SkinId } from '../types';
 import { BackIcon, CoinIcon, LockIcon, TvAdIcon } from './Icons';
@@ -128,7 +128,7 @@ export const SkinPickerScreen: React.FC<SkinPickerScreenProps> = ({
                       onClick={() => onUnlockSkinCoins(skinId)}
                     >
                       <CoinIcon size={18} />
-                      <span>Unlock {COIN_PRICES.skinUnlock}</span>
+                      <span>Unlock {SKIN_PRICES[skinId] ?? COIN_PRICES.skinUnlock}</span>
                     </button>
                     {adsEnabled && (
                       <button
