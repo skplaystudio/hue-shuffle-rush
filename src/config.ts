@@ -9,7 +9,7 @@ export const STUDIO_NAME = 'SK Play Studio';
 // Remote settings from the Hue Shuffle Rush admin panel (Firebase Firestore, doc config/main).
 // Put the Firebase project id here. Empty = remote settings off, built-in defaults are used.
 export const REMOTE_CONFIG = {
-  projectId: '',
+  projectId: 'hue-shuffle-rush-admin',
   timeoutMs: 5000,
 };
 
@@ -20,8 +20,8 @@ export const WEB_ADS = {
   testMode: true, // set false after AdSense approves the site
 };
 // Replace YOUR-PROJECT with your Firebase Hosting project id after deploying the admin_panel folder.
-export const PRIVACY_URL = 'https://YOUR-PROJECT.web.app/privacy.html';
-export const TERMS_URL = 'https://YOUR-PROJECT.web.app/terms.html';
+export const PRIVACY_URL = 'https://hue-shuffle-rush-admin.web.app/privacy.html';
+export const TERMS_URL = 'https://hue-shuffle-rush-admin.web.app/terms.html';
 export const SAVE_STORAGE_KEY = 'hsr_save_v1';
 
 export const TUBE_CAPACITY = 4;
