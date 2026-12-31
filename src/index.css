@@ -1157,16 +1157,10 @@ button:disabled {
 /* ---- Social links (set from admin panel) ---- */
 .social-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0 4px; }
 .social-btn {
-  min-width: 44px; height: 44px; padding: 0 10px; border-radius: 22px;
+  width: 44px; height: 44px; border-radius: 22px; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: 13px; letter-spacing: .02em; color: #fff; text-decoration: none;
-  box-shadow: inset 0 -3px 0 rgba(0,0,0,.25);
+  background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 800; font-size: 13px; text-decoration: none;
 }
-.social-youtube { background: #E5322D; }
-.social-instagram { background: linear-gradient(45deg, #F9A03F, #E1306C 55%, #7B3FE4); }
-.social-facebook { background: #1877F2; font-size: 20px; }
-.social-telegram { background: #229ED9; }
-.social-whatsapp { background: #25A244; }
-.social-website { background: #4F6D7A; }
+.social-img { width: 26px; height: 26px; object-fit: contain; }
 .settings-links > * { min-width: 0; text-align: center; padding-left: 8px; padding-right: 8px; }
 .settings-links > .link-btn:last-child { grid-column: 1 / -1; }

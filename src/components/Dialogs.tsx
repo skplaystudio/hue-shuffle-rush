@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { SOCIAL_KEYS, socialLinks, type SocialKey } from '../bridge/remoteConfig';
-import { APP_VERSION, GAME_NAME, PRIVACY_URL, REWARDS, STUDIO_NAME, TERMS_URL } from '../config';
+import { remoteUi, socialList, type SocialLink } from '../bridge/remoteConfig';
+import { APP_VERSION, GAME_NAME, ABOUT_URL, LICENSES_URL, PRIVACY_URL, REWARDS, STUDIO_NAME, TERMS_URL } from '../config';
 import type { GameSettings } from '../types';
 import { CoinIcon, GiftIcon, TvAdIcon } from './Icons';
 
@@ -11,21 +11,47 @@ interface SettingsDialogProps {
   onClose: () => void;
 }
 
-const SOCIAL_LABEL: Record<SocialKey, string> = {
-  youtube: 'YouTube',
-  instagram: 'Instagram',
-  facebook: 'Facebook',
-  telegram: 'Telegram',
-  whatsapp: 'WhatsApp',
-  website: 'Website',
-};
-const SOCIAL_SHORT: Record<SocialKey, string> = {
-  youtube: 'YT',
-  instagram: 'IG',
-  facebook: 'f',
-  telegram: 'TG',
-  whatsapp: 'WA',
-  website: 'WWW',
+function socialIcon(l: SocialLink): string {
+  if (l.iconUrl) return l.iconUrl;
+  try {
+    const host = new URL(l.url).hostname.toLowerCase().replace(/^www\./, '');
+    const brands: [string[], string, string][] = [
+      [['youtube.com', 'youtu.be'], 'youtube', 'FF0000'],
+      [['t.me', 'telegram.me'], 'telegram', '26A5E4'],
+      [['instagram.com'], 'instagram', 'E4405F'],
+      [['facebook.com', 'fb.com'], 'facebook', '0866FF'],
+      [['discord.com', 'discord.gg'], 'discord', '5865F2'],
+      [['x.com', 'twitter.com'], 'x', 'FFFFFF'],
+      [['whatsapp.com', 'wa.me'], 'whatsapp', '25D366'],
+    ];
+    for (const [domains, slug, color] of brands) {
+      if (domains.some((d) => host === d || host.endsWith('.' + d))) return `https://cdn.simpleicons.org/${slug}/${color}`;
+    }
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
+  } catch {
+    return '';
+  }
+}
+
+const SocialIcon: React.FC<{ link: SocialLink }> = ({ link }) => {
+  const [failed, setFailed] = useState(false);
+  const src = socialIcon(link);
+  return (
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="social-btn"
+      aria-label={link.title}
+      title={link.title}
+    >
+      {src && !failed ? (
+        <img src={src} alt="" className="social-img" onError={() => setFailed(true)} />
+      ) : (
+        <span>{(link.title || '?').slice(0, 2).toUpperCase()}</span>
+      )}
+    </a>
+  );
 };
 
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({
@@ -94,6 +120,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                 Reset Progress
               </button>
 
+              {remoteUi.showPrivacy && (
               <a
                 href={PRIVACY_URL}
                 target="_blank"
@@ -102,7 +129,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
               >
                 Privacy Policy
               </a>
+              )}
 
+              {remoteUi.showTerms && (
               <a
                 href={TERMS_URL}
                 target="_blank"
@@ -111,22 +140,28 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
               >
                 Terms &amp; Conditions
               </a>
+              )}
+              {remoteUi.showAbout && (
+                <a href={ABOUT_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary link-btn">
+                  About Us
+                </a>
+              )}
+              {remoteUi.showLicenses && (
+                <a href={LICENSES_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary link-btn">
+                  Licenses
+                </a>
+              )}
+              {remoteUi.showContact && remoteUi.supportEmail && (
+                <a href={`mailto:${remoteUi.supportEmail}`} className="btn-secondary link-btn">
+                  Contact Us
+                </a>
+              )}
             </div>
 
-            {SOCIAL_KEYS.some((k) => socialLinks[k]) && (
+            {remoteUi.showSocialLinks && socialList.length > 0 && (
               <div className="social-row" aria-label="Follow us">
-                {SOCIAL_KEYS.filter((k) => socialLinks[k]).map((k) => (
-                  <a
-                    key={k}
-                    href={socialLinks[k]}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`social-btn social-${k}`}
-                    aria-label={SOCIAL_LABEL[k]}
-                    title={SOCIAL_LABEL[k]}
-                  >
-                    {SOCIAL_SHORT[k]}
-                  </a>
+                {socialList.map((l) => (
+                  <SocialIcon key={l.url} link={l} />
                 ))}
               </div>
             )}

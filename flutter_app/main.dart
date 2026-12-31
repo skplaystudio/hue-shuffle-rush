@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,8 @@ const String unityRewardedPlacement = 'Rewarded_Android';
 
 const String _baseUrl = 'https://appassets.androidplatform.net/';
 const Color _bg = Color(0xFF0E2A30);
+const String _adsConfigUrl =
+    'https://firestore.googleapis.com/v1/projects/hue-shuffle-rush-admin/databases/(default)/documents/content/ads';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,7 +52,45 @@ class _GamePageState extends State<GamePage> {
   bool _unityReady = false;
   bool _bannerOn = false;
 
-  bool get _adsConfigured => unityGameId.isNotEmpty;
+  // Defaults come from the constants above; the admin panel (content/ads) can override them.
+  String _gameId = unityGameId;
+  bool _testMode = unityTestMode;
+  String _bannerPl = unityBannerPlacement;
+  String _interstitialPl = unityInterstitialPlacement;
+  String _rewardedPl = unityRewardedPlacement;
+  bool _adsOn = true;
+  bool _bannerEnabled = true;
+  bool _interstitialEnabled = true;
+  bool _rewardedEnabled = true;
+
+  bool get _adsConfigured => _adsOn && _gameId.isNotEmpty;
+
+  Future<void> _loadAdsConfig() async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+    try {
+      final req = await client.getUrl(Uri.parse(_adsConfigUrl));
+      final res = await req.close().timeout(const Duration(seconds: 6));
+      if (res.statusCode != 200) return;
+      final body = await res.transform(utf8.decoder).join();
+      final f = (jsonDecode(body) as Map<String, dynamic>)['fields'] as Map<String, dynamic>? ?? {};
+      String? s(String k) => (f[k]?['stringValue'] as String?)?.trim();
+      bool? b(String k) => f[k]?['booleanValue'] as bool?;
+      final id = s('unity_game_id');
+      if (id != null && id.isNotEmpty) _gameId = id;
+      _bannerPl = (s('unity_banner_placement')?.isNotEmpty ?? false) ? s('unity_banner_placement')! : _bannerPl;
+      _interstitialPl = (s('unity_interstitial_placement')?.isNotEmpty ?? false) ? s('unity_interstitial_placement')! : _interstitialPl;
+      _rewardedPl = (s('unity_rewarded_placement')?.isNotEmpty ?? false) ? s('unity_rewarded_placement')! : _rewardedPl;
+      _testMode = b('unity_test_mode') ?? _testMode;
+      _bannerEnabled = b('banner_enabled') ?? true;
+      _interstitialEnabled = b('interstitial_enabled') ?? true;
+      _rewardedEnabled = b('revive_enabled') ?? true;
+      _adsOn = (b('enabled') ?? true) && (s('network') ?? 'unity') != 'none';
+    } catch (e) {
+      debugPrint('Ads config not loaded, using defaults: $e');
+    } finally {
+      client.close();
+    }
+  }
 
   @override
   void initState() {
@@ -65,7 +106,9 @@ class _GamePageState extends State<GamePage> {
         },
       ));
     unawaited(_loadGame());
-    if (_adsConfigured) unawaited(_initUnity());
+    unawaited(_loadAdsConfig().then((_) async {
+      if (_adsConfigured) await _initUnity();
+    }));
   }
 
   Future<void> _loadGame() async {
@@ -132,9 +175,9 @@ class _GamePageState extends State<GamePage> {
         case 'banner':
           if (mounted) setState(() => _bannerOn = data['v'] == true);
         case 'interstitial':
-          await _showVideo(unityInterstitialPlacement, rewarded: false, id: id);
+          await _showVideo(_interstitialPl, rewarded: false, id: id);
         case 'rewarded':
-          await _showVideo(unityRewardedPlacement, rewarded: true, id: id);
+          await _showVideo(_rewardedPl, rewarded: true, id: id);
         case 'exit':
           await SystemNavigator.pop();
       }
@@ -146,8 +189,8 @@ class _GamePageState extends State<GamePage> {
   Future<void> _initUnity() async {
     final done = Completer<void>();
     UnityAds.init(
-      gameId: unityGameId,
-      testMode: unityTestMode,
+      gameId: _gameId,
+      testMode: _testMode,
       onComplete: () {
         if (mounted) setState(() => _unityReady = true);
         if (!done.isCompleted) done.complete();
@@ -161,7 +204,8 @@ class _GamePageState extends State<GamePage> {
   }
 
   Future<void> _showVideo(String placement, {required bool rewarded, required String id}) async {
-    if (!_adsConfigured || !_unityReady) {
+    final typeEnabled = rewarded ? _rewardedEnabled : _interstitialEnabled;
+    if (!_adsConfigured || !_unityReady || !typeEnabled) {
       // No ad available: interstitials just continue, rewards are not given.
       _sendResult(id, false);
       return;
@@ -225,11 +269,11 @@ class _GamePageState extends State<GamePage> {
                   ],
                 ),
               ),
-              if (_adsConfigured && _unityReady && _bannerOn)
+              if (_adsConfigured && _unityReady && _bannerOn && _bannerEnabled)
                 SizedBox(
                   height: 50,
                   child: UnityBannerAd(
-                    placementId: unityBannerPlacement,
+                    placementId: _bannerPl,
                     onFailed: (id, error, message) => debugPrint('Banner failed: $error $message'),
                   ),
                 ),

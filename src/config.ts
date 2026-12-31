@@ -22,6 +22,8 @@ export const WEB_ADS = {
 // Replace YOUR-PROJECT with your Firebase Hosting project id after deploying the admin_panel folder.
 export const PRIVACY_URL = 'https://hue-shuffle-rush-admin.web.app/privacy.html';
 export const TERMS_URL = 'https://hue-shuffle-rush-admin.web.app/terms.html';
+export const ABOUT_URL = 'https://hue-shuffle-rush-admin.web.app/about.html';
+export const LICENSES_URL = 'https://hue-shuffle-rush-admin.web.app/licenses.html';
 export const SAVE_STORAGE_KEY = 'hsr_save_v1';
 
 export const TUBE_CAPACITY = 4;
