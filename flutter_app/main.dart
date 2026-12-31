@@ -62,6 +62,9 @@ class _GamePageState extends State<GamePage> {
   bool _bannerEnabled = true;
   bool _interstitialEnabled = true;
   bool _rewardedEnabled = true;
+  int _bannerRefreshSec = 30; // admin panel: banner_refresh_sec (0 = never refresh)
+  int _bannerSeq = 0;
+  Timer? _bannerTimer;
 
   bool get _adsConfigured => _adsOn && _gameId.isNotEmpty;
 
@@ -84,12 +87,30 @@ class _GamePageState extends State<GamePage> {
       _bannerEnabled = b('banner_enabled') ?? true;
       _interstitialEnabled = b('interstitial_enabled') ?? true;
       _rewardedEnabled = b('revive_enabled') ?? true;
+      final rs = int.tryParse((f['banner_refresh_sec']?['integerValue'] ?? '').toString());
+      if (rs != null) _bannerRefreshSec = rs <= 0 ? 0 : rs.clamp(15, 300).toInt();
       _adsOn = (b('enabled') ?? true) && (s('network') ?? 'unity') != 'none';
     } catch (e) {
       debugPrint('Ads config not loaded, using defaults: $e');
     } finally {
       client.close();
+      _startBannerTimer();
     }
+  }
+
+  /// Loads a fresh banner every N seconds while the banner is on screen.
+  void _startBannerTimer() {
+    _bannerTimer?.cancel();
+    if (_bannerRefreshSec <= 0) return;
+    _bannerTimer = Timer.periodic(Duration(seconds: _bannerRefreshSec), (_) {
+      if (mounted && _bannerOn && _bannerEnabled && _unityReady) setState(() => _bannerSeq++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _bannerTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -273,6 +294,7 @@ class _GamePageState extends State<GamePage> {
                 SizedBox(
                   height: 50,
                   child: UnityBannerAd(
+                    key: ValueKey('banner$_bannerSeq'),
                     placementId: _bannerPl,
                     onFailed: (id, error, message) => debugPrint('Banner failed: $error $message'),
                   ),
