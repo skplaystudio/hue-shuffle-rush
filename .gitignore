@@ -4,3 +4,11 @@ dist
 .env.*
 !.env.example
 *.log
+/android
+/lib
+/assets/index.html
+.dart_tool
+.flutter-plugins*
+/build
+.metadata
+pubspec.lock
