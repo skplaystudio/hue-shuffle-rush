@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'notifier.dart';
 import 'package:unity_ads_plugin/unity_ads_plugin.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -127,6 +128,7 @@ class _GamePageState extends State<GamePage> {
         },
       ));
     unawaited(_loadGame());
+    unawaited(Notifier.init());
     unawaited(_loadAdsConfig().then((_) async {
       if (_adsConfigured) await _initUnity();
     }));
