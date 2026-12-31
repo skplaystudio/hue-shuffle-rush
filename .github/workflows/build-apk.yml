@@ -44,13 +44,87 @@ jobs:
           m.write_text(s)
           PY
 
+      - name: Set Android package name
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          g = Path("android/app/build.gradle.kts")
+          s = g.read_text()
+          old = 'applicationId = "com.skplaystudio.hue_shuffle_rush"'
+          if s.count(old) != 1:
+              raise SystemExit("Default applicationId not found exactly once")
+          g.write_text(s.replace(old, 'applicationId = "com.skplaystudio.hueshufflerush"', 1))
+          PY
+
+      - name: Configure release signing (only when secrets exist)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "No signing secrets found: building with the debug key (test only, not for Play Store)."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=app/upload-keystore.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          g = Path("android/app/build.gradle.kts")
+          s = g.read_text()
+          if "import java.util.Properties" not in s:
+              s = "import java.util.Properties\nimport java.io.FileInputStream\n\n" + s
+          props = '''val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+          }
+
+          '''
+          s = s.replace("android {", props + "android {", 1)
+          signing = '''    signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+
+          '''
+          if "    buildTypes {" not in s:
+              raise SystemExit("buildTypes block not found")
+          s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
+          s = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)|signingConfig\s*=\s*signingConfigs\.debug',
+                     'signingConfig = signingConfigs.getByName("release")', s, count=1)
+          if 'signingConfigs.getByName("release")' not in s:
+              raise SystemExit("release signingConfig line not found")
+          g.write_text(s)
+          print("Release signing configured")
+          PY
+
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
 
-      - name: Build release APK
-        run: flutter build apk --release --build-number=${{ github.run_number }}
+      - name: Build release APK and Play Store bundle
+        run: |
+          flutter build apk --release --build-number=${{ github.run_number }}
+          flutter build appbundle --release --build-number=${{ github.run_number }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: hue-shuffle-rush-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hue-shuffle-rush-playstore-aab
+          path: build/app/outputs/bundle/release/app-release.aab
