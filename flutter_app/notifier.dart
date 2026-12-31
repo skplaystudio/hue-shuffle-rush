@@ -20,6 +20,10 @@ class Notifier {
   static const Map<String, String> _defaults = {
     'daily_title': 'Your daily reward is ready!',
     'daily_body': 'Claim your free coins now and keep sorting.',
+    'morning_title': 'Good morning! 🌄',
+    'morning_body': 'Start your day with a few relaxing levels.',
+    'afternoon_title': 'Quick break? ☀️',
+    'afternoon_body': 'Sort a few tubes and grab some free coins.',
     'back2_title': 'Your tubes miss you',
     'back2_body': 'Come back and finish a few levels. Coins are waiting.',
     'back5_title': 'New levels are waiting',
@@ -94,6 +98,41 @@ class Notifier {
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
     );
+
+    // Extra daily slots: morning and afternoon (each can be switched off in the admin panel).
+    Future<void> slot(int slotId, String key, int defHour, bool defOn) async {
+      final on = (f['notif_${key}_enabled']?['booleanValue'] as bool?) ?? defOn;
+      if (!on) return;
+      final h = (int.tryParse((f['notif_${key}_hour']?['integerValue'] ?? '').toString()) ?? defHour).clamp(0, 23).toInt();
+      var t = tz.TZDateTime(tz.local, now.year, now.month, now.day, h);
+      if (!t.isAfter(now)) t = t.add(const Duration(days: 1));
+      await _plugin.zonedSchedule(
+        slotId, text('${key}_title'), text('${key}_body'), t, details,
+        androidScheduleMode: mode,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    }
+
+    await slot(5, 'morning', 8, true);
+    await slot(6, 'afternoon', 14, true);
+
+    // Festival messages: one notification on the chosen date (YYYY-MM-DD) at the chosen hour.
+    final fHour = (int.tryParse((f['notif_festival_hour']?['integerValue'] ?? '').toString()) ?? 10).clamp(0, 23).toInt();
+    for (var n = 1; n <= 3; n++) {
+      final date = (f['notif_f${n}_date']?['stringValue'] as String?)?.trim() ?? '';
+      final m = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$').firstMatch(date);
+      final title = (f['notif_f${n}_title']?['stringValue'] as String?)?.trim() ?? '';
+      if (m == null || title.isEmpty) continue;
+      final when = tz.TZDateTime(tz.local, int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!), fHour);
+      if (!when.isAfter(now)) continue;
+      final body = (f['notif_f${n}_body']?['stringValue'] as String?)?.trim() ?? '';
+      await _plugin.zonedSchedule(
+        9 + n, title, body, when, details,
+        androidScheduleMode: mode,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    }
 
     // 2) Come back reminders after 2, 5 and 10 days without opening the game.
     final backs = <int, String>{2: 'back2', 5: 'back5', 10: 'back10'};
