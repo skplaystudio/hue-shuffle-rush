@@ -38,7 +38,7 @@ class Notifier {
       final name = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(name));
       await _plugin.initialize(
-        const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+        const InitializationSettings(android: AndroidInitializationSettings('ic_notify')),
       );
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await android?.requestNotificationsPermission();
@@ -82,6 +82,7 @@ class Notifier {
         'reminders',
         'Reminders',
         channelDescription: 'Daily reward and come back reminders',
+        icon: 'ic_notify',
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
       ),

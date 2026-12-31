@@ -31,6 +31,8 @@ jobs:
           mkdir -p lib
           cp flutter_app/main.dart lib/main.dart
           cp flutter_app/notifier.dart lib/notifier.dart
+          mkdir -p android/app/src/main/res/drawable
+          cp flutter_app/res/ic_notify.png android/app/src/main/res/drawable/ic_notify.png
 
       - name: Set app name and internet permission
         run: |

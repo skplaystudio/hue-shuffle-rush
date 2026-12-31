@@ -1164,3 +1164,5 @@ button:disabled {
 .social-img { width: 26px; height: 26px; object-fit: contain; }
 .settings-links > * { min-width: 0; text-align: center; padding-left: 8px; padding-right: 8px; }
 .settings-links > .link-btn:last-child { grid-column: 1 / -1; }
+
+.brand-emblem{display:block;margin:0 auto 6px;border-radius:22px;box-shadow:0 8px 22px rgba(0,0,0,.4)}

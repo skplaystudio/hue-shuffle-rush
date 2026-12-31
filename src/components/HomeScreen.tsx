@@ -1,3 +1,4 @@
+import { BrandEmblem } from './BrandEmblem';
 import React, { useEffect, useRef } from 'react';
 import { GAME_NAME, MAX_LEVEL, MODES, STUDIO_NAME } from '../config';
 import { renderMiniPreview } from '../canvas/renderer';
@@ -92,6 +93,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       <main className="home-content">
         <div className="home-hero">
+          <BrandEmblem size={92} />
           <h1 className="home-title">{GAME_NAME}</h1>
           <button type="button" className="btn-primary play-hero-btn" onClick={onPlayQuick}>
             <PlayIcon size={22} />
