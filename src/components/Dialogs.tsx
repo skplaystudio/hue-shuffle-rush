@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { remoteUi, socialList, type SocialLink } from '../bridge/remoteConfig';
-import { APP_VERSION, GAME_NAME, ABOUT_URL, LICENSES_URL, PRIVACY_URL, REWARDS, STUDIO_NAME, TERMS_URL } from '../config';
+import { remoteUi } from '../bridge/remoteConfig';
+import { APP_VERSION, GAME_NAME, PRIVACY_URL, REWARDS, STUDIO_NAME, TERMS_URL } from '../config';
 import type { GameSettings } from '../types';
 import { CoinIcon, GiftIcon, TvAdIcon } from './Icons';
 
@@ -10,49 +10,6 @@ interface SettingsDialogProps {
   onResetProgress: () => void;
   onClose: () => void;
 }
-
-function socialIcon(l: SocialLink): string {
-  if (l.iconUrl) return l.iconUrl;
-  try {
-    const host = new URL(l.url).hostname.toLowerCase().replace(/^www\./, '');
-    const brands: [string[], string, string][] = [
-      [['youtube.com', 'youtu.be'], 'youtube', 'FF0000'],
-      [['t.me', 'telegram.me'], 'telegram', '26A5E4'],
-      [['instagram.com'], 'instagram', 'E4405F'],
-      [['facebook.com', 'fb.com'], 'facebook', '0866FF'],
-      [['discord.com', 'discord.gg'], 'discord', '5865F2'],
-      [['x.com', 'twitter.com'], 'x', 'FFFFFF'],
-      [['whatsapp.com', 'wa.me'], 'whatsapp', '25D366'],
-    ];
-    for (const [domains, slug, color] of brands) {
-      if (domains.some((d) => host === d || host.endsWith('.' + d))) return `https://cdn.simpleicons.org/${slug}/${color}`;
-    }
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
-  } catch {
-    return '';
-  }
-}
-
-const SocialIcon: React.FC<{ link: SocialLink }> = ({ link }) => {
-  const [failed, setFailed] = useState(false);
-  const src = socialIcon(link);
-  return (
-    <a
-      href={link.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="social-btn"
-      aria-label={link.title}
-      title={link.title}
-    >
-      {src && !failed ? (
-        <img src={src} alt="" className="social-img" onError={() => setFailed(true)} />
-      ) : (
-        <span>{(link.title || '?').slice(0, 2).toUpperCase()}</span>
-      )}
-    </a>
-  );
-};
 
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   settings,
@@ -141,30 +98,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                 Terms &amp; Conditions
               </a>
               )}
-              {remoteUi.showAbout && (
-                <a href={ABOUT_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary link-btn">
-                  About Us
-                </a>
-              )}
-              {remoteUi.showLicenses && (
-                <a href={LICENSES_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary link-btn">
-                  Licenses
-                </a>
-              )}
-              {remoteUi.showContact && remoteUi.supportEmail && (
-                <a href={`mailto:${remoteUi.supportEmail}`} className="btn-secondary link-btn">
-                  Contact Us
-                </a>
-              )}
             </div>
-
-            {remoteUi.showSocialLinks && socialList.length > 0 && (
-              <div className="social-row" aria-label="Follow us">
-                {socialList.map((l) => (
-                  <SocialIcon key={l.url} link={l} />
-                ))}
-              </div>
-            )}
 
             <div className="settings-version">{GAME_NAME} · Version {APP_VERSION}<br />by {STUDIO_NAME}</div>
 
