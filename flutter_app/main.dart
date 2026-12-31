@@ -9,7 +9,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 // ---- Unity Ads (create a NEW game in the Unity dashboard for this app) ----
 // Leave unityGameId empty to run the game without ads.
-const String unityGameId = '';
+const String unityGameId = '800572313';
 const bool unityTestMode = true; // set to false before the Play Store release
 const String unityBannerPlacement = 'Banner_Android';
 const String unityInterstitialPlacement = 'Interstitial_Android';
