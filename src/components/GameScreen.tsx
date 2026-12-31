@@ -1142,7 +1142,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               {adsEnabled && !winState.doubled && (
                 <button type="button" className="btn-secondary modal-full-btn" onClick={handleDoubleWinCoins}>
                   <TvAdIcon size={18} />
-                  <span>x2 Coins (+{winState.baseCoins})</span>
+                  <span>x{REWARDS.winAdMultiplier} Coins (+{winState.baseCoins * (REWARDS.winAdMultiplier - 1)})</span>
                 </button>
               )}
 
