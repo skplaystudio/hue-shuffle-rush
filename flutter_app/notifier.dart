@@ -91,6 +91,7 @@ class Notifier {
     await _plugin.zonedSchedule(
       1, text('daily_title'), text('daily_body'), daily, details,
       androidScheduleMode: mode,
+      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
     );
 
@@ -102,6 +103,7 @@ class Notifier {
       await _plugin.zonedSchedule(
         id++, text('${e.value}_title'), text('${e.value}_body'), when, details,
         androidScheduleMode: mode,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       );
     }
   }
