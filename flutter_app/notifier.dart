@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -80,7 +81,7 @@ class Notifier {
     }
     if (!_forceTest && (f['notif_test']?['booleanValue'] as bool?) != true) return;
     final details = NotificationDetails(
-      android: AndroidNotificationDetails('reminders', 'Reminders', icon: _icon),
+      android: AndroidNotificationDetails('reminders', 'Reminders', icon: _icon, color: const Color(0xFF7C4DFF)),
     );
     await Future<void>.delayed(const Duration(seconds: 10));
     final status = 'build-diag; config ${f.isEmpty ? "NOT loaded" : "loaded"}; ${errs.isEmpty ? "no errors" : errs.join(" | ")}';
@@ -132,6 +133,7 @@ class Notifier {
         'Reminders',
         channelDescription: 'Daily reward and come back reminders',
         icon: _icon,
+        color: const Color(0xFF7C4DFF),
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
       ),
