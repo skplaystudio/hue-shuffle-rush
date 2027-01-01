@@ -120,16 +120,22 @@ class Notifier {
 
     // Festival messages: one notification on the chosen date (YYYY-MM-DD) at the chosen hour.
     final fHour = (int.tryParse((f['notif_festival_hour']?['integerValue'] ?? '').toString()) ?? 10).clamp(0, 23).toInt();
-    for (var n = 1; n <= 3; n++) {
-      final date = (f['notif_f${n}_date']?['stringValue'] as String?)?.trim() ?? '';
+    var festivals = <dynamic>[];
+    try {
+      festivals = jsonDecode((f['notif_festivals']?['stringValue'] as String?) ?? '[]') as List<dynamic>;
+    } catch (_) {}
+    var fid = 100;
+    for (final item in festivals.take(30)) {
+      if (item is! Map) continue;
+      final date = (item['date'] ?? '').toString().trim();
+      final title = (item['title'] ?? '').toString().trim();
+      final body = (item['body'] ?? '').toString().trim();
       final m = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$').firstMatch(date);
-      final title = (f['notif_f${n}_title']?['stringValue'] as String?)?.trim() ?? '';
       if (m == null || title.isEmpty) continue;
       final when = tz.TZDateTime(tz.local, int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!), fHour);
       if (!when.isAfter(now)) continue;
-      final body = (f['notif_f${n}_body']?['stringValue'] as String?)?.trim() ?? '';
       await _plugin.zonedSchedule(
-        9 + n, title, body, when, details,
+        fid++, title, body, when, details,
         androidScheduleMode: mode,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       );
