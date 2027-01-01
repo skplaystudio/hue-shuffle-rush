@@ -32,8 +32,8 @@ class Notifier {
     'back10_body': 'Pick up right where you left off in Hue Shuffle Rush.',
   };
 
-  // TEMPORARY diagnostic build: always send a test notification on start. Set to false afterwards.
-  static const bool _forceTest = true;
+  // Diagnostic switch: true always sends a test notification on start. Keep false for releases.
+  static const bool _forceTest = false;
   static String _icon = 'ic_notify';
 
   /// Starts the reminders. Every step is isolated so that one failing step cannot stop the others.
