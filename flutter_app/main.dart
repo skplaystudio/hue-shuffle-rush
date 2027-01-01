@@ -54,6 +54,13 @@ class _GamePageState extends State<GamePage> {
   Timer? _retryTimer;
   Timer? _bannerRetry;
   bool get _showBanner => _adsConfigured && _unityReady && _bannerOn && _bannerEnabled;
+  bool _adDebug = false; // admin-only switch (panel: ad_debug), OFF for players
+  String _dbg = '';
+  void _log(String m) {
+    debugPrint(m);
+    if (_adDebug && mounted) setState(() => _dbg = m);
+  }
+
   bool _bannerLoaded = false; // the banner takes space only once an ad has loaded
   bool _bannerOn = false;
 
@@ -89,6 +96,7 @@ class _GamePageState extends State<GamePage> {
       _interstitialPl = (s('unity_interstitial_placement')?.isNotEmpty ?? false) ? s('unity_interstitial_placement')! : _interstitialPl;
       _rewardedPl = (s('unity_rewarded_placement')?.isNotEmpty ?? false) ? s('unity_rewarded_placement')! : _rewardedPl;
       _testMode = b('unity_test_mode') ?? _testMode;
+      _adDebug = b('ad_debug') ?? false;
       _bannerEnabled = b('banner_enabled') ?? true;
       _interstitialEnabled = b('interstitial_enabled') ?? true;
       _rewardedEnabled = b('revive_enabled') ?? true;
@@ -235,11 +243,12 @@ class _GamePageState extends State<GamePage> {
       gameId: _gameId,
       testMode: _testMode,
       onComplete: () {
+        _log('Unity ready (test=$_testMode, id=$_gameId, banner=$_bannerPl)');
         if (mounted) setState(() => _unityReady = true);
         if (!done.isCompleted) done.complete();
       },
       onFailed: (error, message) {
-        debugPrint('Unity init failed: $error $message');
+        _log('Unity init failed: $error $message');
         if (!done.isCompleted) done.complete();
       },
     );
@@ -262,7 +271,7 @@ class _GamePageState extends State<GamePage> {
           if (!loaded.isCompleted) loaded.complete(true);
         },
         onFailed: (_, error, message) {
-          debugPrint('Unity load failed: $error $message');
+          _log('Unity load failed: $error $message');
           if (!loaded.isCompleted) loaded.complete(false);
         },
       );
@@ -279,7 +288,7 @@ class _GamePageState extends State<GamePage> {
           if (!result.isCompleted) result.complete(false);
         },
         onFailed: (_, error, message) {
-          debugPrint('Unity show failed: $error $message');
+          _log('Unity show failed: $error $message');
           if (!result.isCompleted) result.complete(false);
         },
       );
@@ -316,6 +325,19 @@ class _GamePageState extends State<GamePage> {
                   ),
                 ),
               ),
+              if (_adDebug && _dbg.isNotEmpty)
+                Positioned(
+                  left: 8,
+                  right: 8,
+                  top: 8,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      color: const Color(0xCC000000),
+                      child: Text(_dbg, style: const TextStyle(fontSize: 11, color: Color(0xFFFFFFFF))),
+                    ),
+                  ),
+                ),
               if (_showBanner)
                 Positioned(
                   left: 0,
@@ -328,10 +350,11 @@ class _GamePageState extends State<GamePage> {
                       key: ValueKey('banner$_bannerSeq'),
                       placementId: _bannerPl,
                       onLoad: (id) {
+                        _log('Banner loaded: $id');
                         if (mounted && !_bannerLoaded) setState(() => _bannerLoaded = true);
                       },
                       onFailed: (id, error, message) {
-                        debugPrint('Banner failed: $error $message');
+                        _log('Banner failed: $error $message');
                         if (!mounted) return;
                         if (_bannerLoaded) setState(() => _bannerLoaded = false);
                         _bannerRetry?.cancel();
