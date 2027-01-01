@@ -172,29 +172,6 @@ class Notifier {
     await slot(5, 'morning', 8, true);
     await slot(6, 'afternoon', 14, true);
 
-    // Festival messages: one notification on the chosen date (YYYY-MM-DD) at the chosen hour.
-    final fHour = (int.tryParse((f['notif_festival_hour']?['integerValue'] ?? '').toString()) ?? 10).clamp(0, 23).toInt();
-    var festivals = <dynamic>[];
-    try {
-      festivals = jsonDecode((f['notif_festivals']?['stringValue'] as String?) ?? '[]') as List<dynamic>;
-    } catch (_) {}
-    var fid = 100;
-    for (final item in festivals.take(30)) {
-      if (item is! Map) continue;
-      final date = (item['date'] ?? '').toString().trim();
-      final title = (item['title'] ?? '').toString().trim();
-      final body = (item['body'] ?? '').toString().trim();
-      final m = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$').firstMatch(date);
-      if (m == null || title.isEmpty) continue;
-      final when = tz.TZDateTime(tz.local, int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!), fHour);
-      if (!when.isAfter(now)) continue;
-      await _plugin.zonedSchedule(
-        fid++, title, body, when, details,
-        androidScheduleMode: mode,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-      );
-    }
-
     // 2) Come back reminders after 2, 5 and 10 days without opening the game.
     final backs = <int, String>{2: 'back2', 5: 'back5', 10: 'back10'};
     var id = 2;
