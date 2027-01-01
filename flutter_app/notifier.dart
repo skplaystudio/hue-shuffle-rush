@@ -32,6 +32,8 @@ class Notifier {
     'back10_body': 'Pick up right where you left off in Hue Shuffle Rush.',
   };
 
+  // TEMPORARY diagnostic build: always send a test notification on start. Set to false afterwards.
+  static const bool _forceTest = true;
   static String _icon = 'ic_notify';
 
   /// Starts the reminders. Every step is isolated so that one failing step cannot stop the others.
@@ -76,12 +78,12 @@ class Notifier {
     } catch (e) {
       errs.add('schedule: $e');
     }
-    if ((f['notif_test']?['booleanValue'] as bool?) != true) return;
+    if (!_forceTest && (f['notif_test']?['booleanValue'] as bool?) != true) return;
     final details = NotificationDetails(
       android: AndroidNotificationDetails('reminders', 'Reminders', icon: _icon),
     );
     await Future<void>.delayed(const Duration(seconds: 10));
-    final status = 'config ${f.isEmpty ? "NOT loaded" : "loaded"}; ${errs.isEmpty ? "no errors" : errs.join(" | ")}';
+    final status = 'build-diag; config ${f.isEmpty ? "NOT loaded" : "loaded"}; ${errs.isEmpty ? "no errors" : errs.join(" | ")}';
     try {
       await _plugin.show(98, 'Test notification', status, details);
       final pending = await _plugin.pendingNotificationRequests();
