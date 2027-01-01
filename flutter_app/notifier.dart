@@ -32,19 +32,67 @@ class Notifier {
     'back10_body': 'Pick up right where you left off in Hue Shuffle Rush.',
   };
 
+  static String _icon = 'ic_notify';
+
+  /// Starts the reminders. Every step is isolated so that one failing step cannot stop the others.
+  /// With "Test notification" ON in the admin panel, a notification reports what worked and what failed.
   static Future<void> init() async {
+    final f = await _fetch();
+    final errs = <String>[];
     try {
       tzdata.initializeTimeZones();
       final name = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(name));
+    } catch (e) {
+      errs.add('timezone: $e');
+      try {
+        tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+      } catch (_) {}
+    }
+    try {
       await _plugin.initialize(
         const InitializationSettings(android: AndroidInitializationSettings('ic_notify')),
       );
-      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      await android?.requestNotificationsPermission();
-      await _schedule();
     } catch (e) {
-      debugPrint('Notifications not started: $e');
+      errs.add('icon: $e');
+      _icon = '@mipmap/ic_launcher';
+      try {
+        await _plugin.initialize(
+          const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+        );
+      } catch (e2) {
+        errs.add('init: $e2');
+      }
+    }
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final granted = await android?.requestNotificationsPermission();
+      if (granted == false) errs.add('permission denied');
+    } catch (e) {
+      errs.add('permission: $e');
+    }
+    try {
+      await _scheduleAll(f);
+    } catch (e) {
+      errs.add('schedule: $e');
+    }
+    if ((f['notif_test']?['booleanValue'] as bool?) != true) return;
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails('reminders', 'Reminders', icon: _icon),
+    );
+    await Future<void>.delayed(const Duration(seconds: 10));
+    final status = 'config ${f.isEmpty ? "NOT loaded" : "loaded"}; ${errs.isEmpty ? "no errors" : errs.join(" | ")}';
+    try {
+      await _plugin.show(98, 'Test notification', status, details);
+      final pending = await _plugin.pendingNotificationRequests();
+      await _plugin.zonedSchedule(
+        97, 'Scheduled test', 'Works. ${pending.length} reminders are scheduled.',
+        tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1)), details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } catch (e) {
+      debugPrint('Test notification failed: $e');
     }
   }
 
@@ -63,36 +111,6 @@ class Notifier {
     }
   }
 
-  /// Schedules everything. With "Test notification" ON in the admin panel it also shows a notification
-  /// after 10 seconds and one after 1 minute, and reports any error in the text (admin testing only).
-  static Future<void> _schedule() async {
-    final f = await _fetch();
-    String? err;
-    try {
-      await _scheduleAll(f);
-    } catch (e) {
-      err = e.toString();
-      debugPrint('Scheduling failed: $e');
-    }
-    if ((f['notif_test']?['booleanValue'] as bool?) != true) return;
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails('reminders', 'Reminders', icon: 'ic_notify'),
-    );
-    await Future<void>.delayed(const Duration(seconds: 10));
-    await _plugin.show(98, 'Test notification', err == null ? 'Instant notification works. A scheduled one follows in 1 minute.' : 'Scheduling error: $err', details);
-    if (err != null) return;
-    try {
-      await _plugin.zonedSchedule(
-        97, 'Scheduled test', 'The 1 minute scheduled notification works.',
-        tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1)), details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-      );
-    } catch (e) {
-      await _plugin.show(96, 'Test notification', 'Schedule test error: $e', details);
-    }
-  }
-
   static Future<void> _scheduleAll(Map<String, dynamic> f) async {
     String text(String k) {
       final v = (f['notif_$k']?['stringValue'] as String?)?.trim();
@@ -106,12 +124,12 @@ class Notifier {
     await _plugin.cancelAll();
     if (!enabled) return;
 
-    const details = NotificationDetails(
+    final details = NotificationDetails(
       android: AndroidNotificationDetails(
         'reminders',
         'Reminders',
         channelDescription: 'Daily reward and come back reminders',
-        icon: 'ic_notify',
+        icon: _icon,
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
       ),
