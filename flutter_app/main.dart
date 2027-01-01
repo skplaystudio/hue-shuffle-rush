@@ -51,6 +51,7 @@ class _GamePageState extends State<GamePage> {
   late final WebViewController _controller;
   bool _loaded = false;
   bool _unityReady = false;
+  bool _bannerLoaded = false; // the banner takes space only once an ad has loaded
   bool _bannerOn = false;
 
   // Defaults come from the constants above; the admin panel (content/ads) can override them.
@@ -293,12 +294,24 @@ class _GamePageState extends State<GamePage> {
                 ),
               ),
               if (_adsConfigured && _unityReady && _bannerOn && _bannerEnabled)
-                SizedBox(
-                  height: 50,
-                  child: UnityBannerAd(
-                    key: ValueKey('banner$_bannerSeq'),
-                    placementId: _bannerPl,
-                    onFailed: (id, error, message) => debugPrint('Banner failed: $error $message'),
+                ClipRect(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: _bannerLoaded ? 1.0 : 0.0,
+                    child: SizedBox(
+                      height: 50,
+                      child: UnityBannerAd(
+                        key: ValueKey('banner$_bannerSeq'),
+                        placementId: _bannerPl,
+                        onLoad: (id) {
+                          if (mounted && !_bannerLoaded) setState(() => _bannerLoaded = true);
+                        },
+                        onFailed: (id, error, message) {
+                          debugPrint('Banner failed: $error $message');
+                          if (mounted && _bannerLoaded) setState(() => _bannerLoaded = false);
+                        },
+                      ),
+                    ),
                   ),
                 ),
             ],
