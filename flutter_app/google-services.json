@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "602659882105",
+    "project_id": "hue-shuffle-rush-admin",
+    "storage_bucket": "hue-shuffle-rush-admin.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:602659882105:android:cccb7d508a273adfe6c0a8",
+        "android_client_info": {
+          "package_name": "com.skplaystudio.hueshufflerush"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2qQGdENvLYNfZA4-iQ1ecNQo5mZzr-a4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

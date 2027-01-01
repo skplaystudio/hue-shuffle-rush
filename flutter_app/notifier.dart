@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Color;
@@ -5,6 +6,7 @@ import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'push.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -79,6 +81,7 @@ class Notifier {
     } catch (e) {
       errs.add('schedule: $e');
     }
+    unawaited(Push.init(_plugin, _icon));
     if (!_forceTest && (f['notif_test']?['booleanValue'] as bool?) != true) return;
     final details = NotificationDetails(
       android: AndroidNotificationDetails('reminders', 'Reminders', icon: _icon, color: const Color(0xFF7C4DFF)),

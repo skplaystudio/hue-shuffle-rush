@@ -31,6 +31,8 @@ jobs:
           mkdir -p lib
           cp flutter_app/main.dart lib/main.dart
           cp flutter_app/notifier.dart lib/notifier.dart
+          cp flutter_app/push.dart lib/push.dart
+          cp flutter_app/google-services.json android/app/google-services.json
           mkdir -p android/app/src/main/res/drawable
           cp flutter_app/res/ic_notify.png android/app/src/main/res/drawable/ic_notify.png
 
@@ -74,6 +76,30 @@ jobs:
               if perm not in t:
                   t = re.sub(r'(<manifest\b[^>]*>)', r'\1\n    <uses-permission android:name="android.permission.' + perm + '" />', t, count=1)
           m.write_text(t)
+          # Firebase push: Google services plugin, minSdk 23, default notification icon
+          st = Path("android/settings.gradle.kts")
+          ss = st.read_text()
+          if "com.google.gms.google-services" not in ss:
+              ss2 = re.sub(r'(id\("com\.android\.application"\) version "[^"]+" apply false)', r'\1\n    id("com.google.gms.google-services") version "4.4.2" apply false', ss, count=1)
+              if ss2 == ss:
+                  raise SystemExit("settings.gradle.kts: android application plugin line not found")
+              st.write_text(ss2)
+          gs = g.read_text()
+          if 'id("com.google.gms.google-services")' not in gs:
+              gs2 = re.sub(r'(id\("com\.android\.application"\))', r'\1\n    id("com.google.gms.google-services")', gs, count=1)
+              if gs2 == gs:
+                  raise SystemExit("app build.gradle.kts: plugins block not found")
+              gs = gs2
+          gs = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 23', gs)
+          g.write_text(gs)
+          t = m.read_text()
+          meta = ('<meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notify" />'
+                  '<meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notif_accent" />')
+          if "default_notification_icon" not in t:
+              t = t.replace("</application>", "    " + meta + "\n    </application>", 1)
+          m.write_text(t)
+          Path("android/app/src/main/res/values").mkdir(parents=True, exist_ok=True)
+          Path("android/app/src/main/res/values/notif_colors.xml").write_text('<?xml version="1.0" encoding="utf-8"?><resources><color name="notif_accent">#7C4DFF</color></resources>')
           PY
 
       - name: Set Android package name
