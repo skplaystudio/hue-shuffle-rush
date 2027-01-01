@@ -324,7 +324,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     if (!ctx) return;
 
     const pieces: ConfettiPiece[] = [];
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const w = window.innerWidth;
     const h = window.innerHeight;
     canvas.width = w * dpr;
@@ -382,6 +382,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     simRef.current.lastFrameMs = performance.now();
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const s = simRef.current;
       const rawDt = (now - s.lastFrameMs) / 1000;
       s.lastFrameMs = now;
@@ -529,7 +533,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       const rect = canvas.getBoundingClientRect();
       const w = Math.max(280, Math.round(rect.width));
       const h = Math.max(260, Math.round(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
         canvas.width = w * dpr;
         canvas.height = h * dpr;

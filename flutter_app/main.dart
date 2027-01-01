@@ -51,6 +51,8 @@ class _GamePageState extends State<GamePage> {
   late final WebViewController _controller;
   bool _loaded = false;
   bool _unityReady = false;
+  Timer? _retryTimer;
+  Timer? _bannerRetry;
   bool _bannerLoaded = false; // the banner takes space only once an ad has loaded
   bool _bannerOn = false;
 
@@ -100,6 +102,19 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
+  /// If the internet was off at start (flight mode etc.), keep trying to start Unity until it is ready.
+  void _startRetryTimer() {
+    _retryTimer?.cancel();
+    _retryTimer = Timer.periodic(const Duration(seconds: 15), (t) {
+      if (!mounted) return;
+      if (_unityReady) {
+        t.cancel();
+        return;
+      }
+      if (_adsConfigured) unawaited(_initUnity());
+    });
+  }
+
   /// Loads a fresh banner every N seconds while the banner is on screen.
   void _startBannerTimer() {
     _bannerTimer?.cancel();
@@ -111,6 +126,8 @@ class _GamePageState extends State<GamePage> {
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
+    _bannerRetry?.cancel();
     _bannerTimer?.cancel();
     super.dispose();
   }
@@ -132,6 +149,7 @@ class _GamePageState extends State<GamePage> {
     unawaited(Notifier.init());
     unawaited(_loadAdsConfig().then((_) async {
       if (_adsConfigured) await _initUnity();
+      _startRetryTimer();
     }));
   }
 
@@ -308,7 +326,12 @@ class _GamePageState extends State<GamePage> {
                         },
                         onFailed: (id, error, message) {
                           debugPrint('Banner failed: $error $message');
-                          if (mounted && _bannerLoaded) setState(() => _bannerLoaded = false);
+                          if (!mounted) return;
+                          if (_bannerLoaded) setState(() => _bannerLoaded = false);
+                          _bannerRetry?.cancel();
+                          _bannerRetry = Timer(const Duration(seconds: 15), () {
+                            if (mounted) setState(() => _bannerSeq++);
+                          });
                         },
                       ),
                     ),

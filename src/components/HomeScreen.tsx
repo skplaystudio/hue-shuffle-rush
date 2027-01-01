@@ -22,22 +22,29 @@ const ModePreviewCanvas: React.FC<ModePreviewCanvasProps> = ({ mode, skin, color
     if (!ctx) return;
 
     let rafId = 0;
+    let lastDraw = 0;
+    let visible = true;
+    const io = new IntersectionObserver((es) => { visible = es[0]?.isIntersecting ?? true; });
+    io.observe(canvas);
     const render = (now: number) => {
+      rafId = requestAnimationFrame(render);
+      // ~24 fps and only while on screen and the app is in front
+      if (!visible || document.hidden || now - lastDraw < 41) return;
+      lastDraw = now;
       const rect = canvas.getBoundingClientRect();
       const w = Math.max(120, Math.round(rect.width));
       const h = Math.max(84, Math.round(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
         canvas.width = w * dpr;
         canvas.height = h * dpr;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       renderMiniPreview(ctx, mode, skin, w, h, now / 1000, colorBlind);
-      rafId = requestAnimationFrame(render);
     };
 
     rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
+    return () => { cancelAnimationFrame(rafId); io.disconnect(); };
   }, [mode, skin, colorBlind]);
 
   return <canvas ref={canvasRef} className="mode-preview-canvas" />;

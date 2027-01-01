@@ -86,8 +86,8 @@ button:disabled {
 .bg-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(64px);
   opacity: 0.35;
+  will-change: auto;
 }
 
 .bg-blob-1 {
@@ -96,7 +96,6 @@ button:disabled {
   top: -70px;
   left: -60px;
   background: radial-gradient(circle, #5CA9FF 0%, transparent 70%);
-  animation: blobFloatA 14s ease-in-out infinite alternate;
 }
 
 .bg-blob-2 {
@@ -105,7 +104,6 @@ button:disabled {
   bottom: 40px;
   right: -80px;
   background: radial-gradient(circle, #22EE81 0%, transparent 70%);
-  animation: blobFloatB 17s ease-in-out infinite alternate;
 }
 
 @keyframes blobFloatA {
@@ -784,8 +782,7 @@ button:disabled {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(6, 21, 24, 0.74);
-  backdrop-filter: blur(8px);
+  background: rgba(6, 21, 24, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
