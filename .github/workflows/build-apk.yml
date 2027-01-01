@@ -60,8 +60,16 @@ jobs:
           if "isCoreLibraryDesugaringEnabled = true" not in s:
               raise SystemExit("compileOptions block not found")
           g.write_text(s)
+          g = Path("android/app/build.gradle.kts")
+          gs = g.read_text()
+          if "isMinifyEnabled" not in gs:
+              gs = re.sub(r'(buildTypes\s*\{\s*release\s*\{)', r'\1\n            isMinifyEnabled = false\n            isShrinkResources = false', gs, count=1)
+              g.write_text(gs)
           m = Path("android/app/src/main/AndroidManifest.xml")
           t = m.read_text()
+          rcv = '<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />'
+          if "ScheduledNotificationReceiver" not in t:
+              t = t.replace("</application>", "    " + rcv + "\n    </application>", 1)
           for perm in ["POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED"]:
               if perm not in t:
                   t = re.sub(r'(<manifest\b[^>]*>)', r'\1\n    <uses-permission android:name="android.permission.' + perm + '" />', t, count=1)

@@ -63,8 +63,37 @@ class Notifier {
     }
   }
 
+  /// Schedules everything. With "Test notification" ON in the admin panel it also shows a notification
+  /// after 10 seconds and one after 1 minute, and reports any error in the text (admin testing only).
   static Future<void> _schedule() async {
     final f = await _fetch();
+    String? err;
+    try {
+      await _scheduleAll(f);
+    } catch (e) {
+      err = e.toString();
+      debugPrint('Scheduling failed: $e');
+    }
+    if ((f['notif_test']?['booleanValue'] as bool?) != true) return;
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails('reminders', 'Reminders', icon: 'ic_notify'),
+    );
+    await Future<void>.delayed(const Duration(seconds: 10));
+    await _plugin.show(98, 'Test notification', err == null ? 'Instant notification works. A scheduled one follows in 1 minute.' : 'Scheduling error: $err', details);
+    if (err != null) return;
+    try {
+      await _plugin.zonedSchedule(
+        97, 'Scheduled test', 'The 1 minute scheduled notification works.',
+        tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1)), details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } catch (e) {
+      await _plugin.show(96, 'Test notification', 'Schedule test error: $e', details);
+    }
+  }
+
+  static Future<void> _scheduleAll(Map<String, dynamic> f) async {
     String text(String k) {
       final v = (f['notif_$k']?['stringValue'] as String?)?.trim();
       return (v != null && v.isNotEmpty) ? v : _defaults[k]!;
