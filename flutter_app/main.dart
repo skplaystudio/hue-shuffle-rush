@@ -53,6 +53,7 @@ class _GamePageState extends State<GamePage> {
   bool _unityReady = false;
   Timer? _retryTimer;
   Timer? _bannerRetry;
+  bool get _showBanner => _adsConfigured && _unityReady && _bannerOn && _bannerEnabled;
   bool _bannerLoaded = false; // the banner takes space only once an ad has loaded
   bool _bannerOn = false;
 
@@ -301,39 +302,43 @@ class _GamePageState extends State<GamePage> {
       child: Scaffold(
         backgroundColor: _bg,
         body: SafeArea(
-          child: Column(
+          child: Stack(
             children: [
-              Expanded(
-                child: Stack(
-                  children: [
-                    WebViewWidget(controller: _controller),
-                    if (!_loaded) const ColoredBox(color: _bg, child: SizedBox.expand()),
-                  ],
+              Positioned.fill(
+                // The game makes room at the bottom only once a banner has really loaded.
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: _showBanner && _bannerLoaded ? 50 : 0),
+                  child: Stack(
+                    children: [
+                      WebViewWidget(controller: _controller),
+                      if (!_loaded) const ColoredBox(color: _bg, child: SizedBox.expand()),
+                    ],
+                  ),
                 ),
               ),
-              if (_adsConfigured && _unityReady && _bannerOn && _bannerEnabled)
-                ClipRect(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    heightFactor: _bannerLoaded ? 1.0 : 0.0,
-                    child: SizedBox(
-                      height: 50,
-                      child: UnityBannerAd(
-                        key: ValueKey('banner$_bannerSeq'),
-                        placementId: _bannerPl,
-                        onLoad: (id) {
-                          if (mounted && !_bannerLoaded) setState(() => _bannerLoaded = true);
-                        },
-                        onFailed: (id, error, message) {
-                          debugPrint('Banner failed: $error $message');
-                          if (!mounted) return;
-                          if (_bannerLoaded) setState(() => _bannerLoaded = false);
-                          _bannerRetry?.cancel();
-                          _bannerRetry = Timer(const Duration(seconds: 15), () {
-                            if (mounted) setState(() => _bannerSeq++);
-                          });
-                        },
-                      ),
+              if (_showBanner)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 50,
+                  child: IgnorePointer(
+                    ignoring: !_bannerLoaded,
+                    child: UnityBannerAd(
+                      key: ValueKey('banner$_bannerSeq'),
+                      placementId: _bannerPl,
+                      onLoad: (id) {
+                        if (mounted && !_bannerLoaded) setState(() => _bannerLoaded = true);
+                      },
+                      onFailed: (id, error, message) {
+                        debugPrint('Banner failed: $error $message');
+                        if (!mounted) return;
+                        if (_bannerLoaded) setState(() => _bannerLoaded = false);
+                        _bannerRetry?.cancel();
+                        _bannerRetry = Timer(const Duration(seconds: 15), () {
+                          if (mounted) setState(() => _bannerSeq++);
+                        });
+                      },
                     ),
                   ),
                 ),
